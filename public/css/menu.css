@@ -82,7 +82,7 @@
 }
 
 .menu.is-open .menu__panel > * {
-    animation: menuItemIn 0.5s var(--ease-out) both;
+    animation: menuItemIn 0.5s var(--ease-out) backwards;
     animation-delay: calc(0.06s + var(--i, 0) * 0.06s);
 }
 

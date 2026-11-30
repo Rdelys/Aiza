@@ -13,6 +13,7 @@
         @include('partials.header')
         @include('partials.map')
         @include('partials.modals.profile')
+        @include('partials.modals.friends')
     @endauth
 
 @endsection

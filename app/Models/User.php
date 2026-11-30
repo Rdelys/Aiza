@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\Storage;
@@ -40,6 +41,75 @@ class User extends Authenticatable
     public function otpCodes(): HasMany
     {
         return $this->hasMany(OtpCode::class);
+    }
+
+    /**
+     * Utilisateurs qui sont amis (acceptés) avec cet utilisateur.
+     */
+    public function friendsQuery(): Builder
+    {
+        $id = $this->id;
+
+        return User::query()->where(function ($w) use ($id) {
+            $w->whereIn('id', function ($q) use ($id) {
+                $q->select('addressee_id')
+                    ->from('friendships')
+                    ->where('requester_id', $id)
+                    ->where('status', Friendship::ACCEPTED);
+            })->orWhereIn('id', function ($q) use ($id) {
+                $q->select('requester_id')
+                    ->from('friendships')
+                    ->where('addressee_id', $id)
+                    ->where('status', Friendship::ACCEPTED);
+            });
+        });
+    }
+
+    /**
+     * Amis qui partagent actuellement leur position AVEC cet utilisateur
+     * (partage général actif + choisi pour lui + position connue).
+     */
+    public function sharersQuery(): Builder
+    {
+        $id = $this->id;
+
+        return User::query()
+            ->where('is_sharing', true)
+            ->whereNotNull('last_lat')
+            ->whereNotNull('last_lng')
+            ->where(function ($w) use ($id) {
+                $w->whereIn('id', function ($q) use ($id) {
+                    $q->select('requester_id')
+                        ->from('friendships')
+                        ->where('addressee_id', $id)
+                        ->where('status', Friendship::ACCEPTED)
+                        ->where('requester_shares', true);
+                })->orWhereIn('id', function ($q) use ($id) {
+                    $q->select('addressee_id')
+                        ->from('friendships')
+                        ->where('requester_id', $id)
+                        ->where('status', Friendship::ACCEPTED)
+                        ->where('addressee_shares', true);
+                });
+            });
+    }
+
+    /**
+     * Nombre d'amis avec qui cet utilisateur a choisi de partager sa position.
+     */
+    public function sharedWithCount(): int
+    {
+        $id = $this->id;
+
+        return Friendship::where('status', Friendship::ACCEPTED)
+            ->where(function ($q) use ($id) {
+                $q->where(function ($a) use ($id) {
+                    $a->where('requester_id', $id)->where('requester_shares', true);
+                })->orWhere(function ($b) use ($id) {
+                    $b->where('addressee_id', $id)->where('addressee_shares', true);
+                });
+            })
+            ->count();
     }
 
     public function getAvatarUrlAttribute(): ?string

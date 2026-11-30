@@ -28,6 +28,7 @@
         <link rel="stylesheet" href="{{ asset('css/header.css') }}">
         <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
         <link rel="stylesheet" href="{{ asset('css/map.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/friends.css') }}">
     @endauth
 </head>
 <body class="{{ auth()->check() ? 'is-auth' : 'is-guest' }}">
@@ -39,10 +40,12 @@
     @php
         $u = auth()->user();
         $aizaUser = $u ? [
-            'pseudo'  => $u->pseudo,
-            'initial' => $u->initial,
-            'avatar'  => $u->avatar_url,
-            'sharing' => (bool) $u->is_sharing,
+            'id'         => $u->id,
+            'pseudo'     => $u->pseudo,
+            'initial'    => $u->initial,
+            'avatar'     => $u->avatar_url,
+            'sharing'    => (bool) $u->is_sharing,
+            'shareCount' => $u->sharedWithCount(),
         ] : null;
     @endphp
 
@@ -51,7 +54,8 @@
             csrf: @json(csrf_token()),
             routes: {
                 share: @json(route('position.partage')),
-                position: @json(route('position.update'))
+                position: @json(route('position.update')),
+                friends: @json(url('/amis'))
             },
             user: @json($aizaUser)
         };
@@ -67,6 +71,7 @@
         <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
         <script src="{{ asset('js/profile.js') }}"></script>
         <script src="{{ asset('js/map.js') }}"></script>
+        <script src="{{ asset('js/friends.js') }}"></script>
     @endauth
 </body>
 </html>

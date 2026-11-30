@@ -1,4 +1,9 @@
-@php($me = auth()->user())
+@php
+    $me = auth()->user();
+    $pendingCount = \App\Models\Friendship::where('addressee_id', $me->id)
+        ->where('status', \App\Models\Friendship::PENDING)
+        ->count();
+@endphp
 
 <div class="menu" id="user-menu">
 
@@ -27,11 +32,11 @@
             <span>Profil</span>
         </button>
 
-        <span class="menu__item is-soon" style="--i:2" aria-disabled="true">
+        <button type="button" class="menu__item" style="--i:2" data-open="modal-friends">
             <i class="fa-solid fa-user-group"></i>
             <span>Amis</span>
-            <em class="menu__badge">Bientôt</em>
-        </span>
+            <em class="menu__count" id="friends-count" @if(! $pendingCount) hidden @endif>{{ $pendingCount }}</em>
+        </button>
 
         <span class="menu__item is-soon" style="--i:3" aria-disabled="true">
             <i class="fa-solid fa-comments"></i>
