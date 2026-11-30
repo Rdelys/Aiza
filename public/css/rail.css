@@ -1,0 +1,219 @@
+/* ============================================================
+   Profil (haut gauche)
+   ============================================================ */
+
+.topbar__profile {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.3rem 0.85rem 0.3rem 0.3rem;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: #ffffff;
+    background: rgba(8, 14, 28, 0.62);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    transition: transform 0.3s var(--ease-back), border-color 0.3s ease;
+}
+
+.topbar__profile:hover {
+    transform: translateY(-2px);
+    border-color: rgba(255, 90, 78, 0.7);
+}
+
+.tb-avatar {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    overflow: hidden;
+    font-size: 1rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--brand), #ff9a8f);
+}
+
+.tb-avatar img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.topbar__pseudo {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+@media (max-width: 480px) {
+    .topbar__profile {
+        padding-right: 0.3rem;
+    }
+
+    .topbar__pseudo {
+        display: none;
+    }
+}
+
+.profile-logout {
+    margin-top: 0.8rem;
+}
+
+/* ============================================================
+   Colonne d'actions (bas droite, façon TikTok)
+   ============================================================ */
+
+.rail {
+    position: fixed;
+    right: max(0.8rem, env(safe-area-inset-right));
+    bottom: calc(7.6rem + env(safe-area-inset-bottom));
+    z-index: 46;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.rail__btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.22rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #ffffff;
+    animation: popIn 0.7s var(--ease-back) backwards;
+}
+
+.rail__btn:nth-child(1) { animation-delay: 0.50s; }
+.rail__btn:nth-child(2) { animation-delay: 0.58s; }
+.rail__btn:nth-child(3) { animation-delay: 0.66s; }
+.rail__btn:nth-child(5) { animation-delay: 0.74s; }
+.rail__btn:nth-child(6) { animation-delay: 0.82s; }
+
+.rail__ico {
+    position: relative;
+    width: 50px;
+    height: 50px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 1.15rem;
+    background: rgba(8, 14, 28, 0.82);
+    border: 1px solid var(--line);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.4);
+    transition: background 0.3s ease, transform 0.3s var(--ease-back), border-color 0.3s ease;
+}
+
+.rail__btn:hover .rail__ico {
+    transform: scale(1.1);
+    border-color: rgba(255, 90, 78, 0.7);
+}
+
+.rail__btn:active .rail__ico {
+    transform: scale(0.92);
+}
+
+.rail__btn--accent .rail__ico {
+    background: var(--brand);
+    border-color: transparent;
+    box-shadow: 0 10px 26px rgba(255, 90, 78, 0.45);
+}
+
+.rail__btn.is-active .rail__ico {
+    background: var(--brand);
+    border-color: transparent;
+}
+
+.rail__label {
+    font-size: 0.64rem;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.02em;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95), 0 0 8px rgba(0, 0, 0, 0.8);
+}
+
+.rail__sep {
+    width: 26px;
+    height: 2px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.35);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+.rail__badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 20px;
+    padding: 0.1rem 0.4rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    font-style: normal;
+    text-align: center;
+    color: #ffffff;
+    background: var(--brand);
+    border: 2px solid #0b1220;
+    animation: glowPulse 2s ease-in-out infinite;
+}
+
+.rail__soon {
+    position: absolute;
+    top: -6px;
+    right: -10px;
+    padding: 0.08rem 0.4rem;
+    border-radius: 999px;
+    font-size: 0.55rem;
+    font-weight: 600;
+    font-style: normal;
+    color: #ffffff;
+    background: #0284c7;
+    border: 2px solid #0b1220;
+}
+
+/* Pas de boutons de zoom sur écran tactile (pincer pour zoomer) */
+@media (pointer: coarse) {
+    .leaflet-control-zoom {
+        display: none;
+    }
+}
+
+@media (max-height: 640px) {
+    .rail {
+        gap: 0.5rem;
+    }
+
+    .rail__ico {
+        width: 44px;
+        height: 44px;
+        font-size: 1rem;
+    }
+}
+
+/* ============================================================
+   Distance par route
+   ============================================================ */
+
+.dist-label::before {
+    content: '\f1b9';
+    font-family: 'Font Awesome 6 Free';
+    font-weight: 900;
+    margin-right: 0.4rem;
+}
+
+.dist-label.is-direct {
+    background: #b45309;
+}
+
+.dist-label.is-direct::before {
+    content: '\f547';
+}

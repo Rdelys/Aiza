@@ -62,5 +62,13 @@
                 <i class="fa-solid fa-check"></i>
             </button>
         </form>
+
+        <form action="{{ route('deconnexion') }}" method="POST" class="profile-logout">
+            @csrf
+            <button type="submit" class="btn btn--ghost btn--danger-soft btn--block">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span>Déconnexion</span>
+            </button>
+        </form>
     </div>
 </div>

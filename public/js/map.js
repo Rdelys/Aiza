@@ -18,12 +18,20 @@
     var shareText = document.getElementById('share-text');
     var locateBtn = document.getElementById('btn-locate');
     var adjustBtn = document.getElementById('btn-adjust');
+    var messagesBtn = document.getElementById('btn-messages');
     var manualBar = document.getElementById('manual-bar');
     var manualAuto = document.getElementById('manual-auto');
 
     var DEFAULT_CENTER = [-18.8792, 47.5079]; // Antananarivo
     var SEND_EVERY_MS = 8000;
     var POOR_ACCURACY = 150; // mètres
+
+    // Itinéraire routier (serveur public OSRM, profil voiture)
+    var OSRM_URL = 'https://router.project-osrm.org/route/v1/driving/';
+    var ROUTE_MOVE_M = 40;        // recalcul si une des personnes a bougé de plus de 40 m
+    var ROUTE_MIN_GAP_MS = 15000; // au moins 15 s entre deux calculs pour un même ami
+    var ROUTE_RETRY_MS = 30000;   // nouvel essai après un échec
+    var ROUTE_TIMEOUT_MS = 9000;
 
     var manualKey = 'aiza_manual_' + user.id;
     var distKey = 'aiza_dist_' + user.id;
@@ -40,9 +48,9 @@
     var manual = false;
     var statusTimer = null;
 
-    var friends = {};      // id -> { data, marker, line, label, labelEl }
+    var friends = {};      // id -> { data, marker, line, label, labelEl, route, loading, fit }
     var distanceOn = {};   // id -> true
-    var lastTexts = {};    // id -> "1,2 km"
+    var lastTexts = {};    // id -> "1,2 km · 4 min"
 
     /* ---------------- Stockage local (confort uniquement) ---------------- */
     function store(key, value) {
@@ -61,6 +69,15 @@
         if (m < 1000) return Math.round(m) + ' m';
         var km = m / 1000;
         return km.toFixed(km < 10 ? 2 : 1).replace('.', ',') + ' km';
+    }
+
+    function fmtDuration(s) {
+        var m = Math.round(s / 60);
+        if (m < 1) return '< 1 min';
+        if (m < 60) return m + ' min';
+        var h = Math.floor(m / 60);
+        var r = m % 60;
+        return h + ' h' + (r ? ' ' + ('0' + r).slice(-2) : '');
     }
 
     function ago(iso) {
@@ -102,6 +119,9 @@
         if (url) {
             var img = new Image();
             img.alt = '';
+            img.decoding = 'async';
+            img.draggable = false;
+            img.style.maxWidth = 'none';
             img.onerror = letter;
             img.src = url;
             box.appendChild(img);
@@ -183,7 +203,7 @@
         if (quality === 'poor') {
             setStatus(
                 'warn',
-                'Précision faible (±' + fmtDistance(acc) + '), fréquent sur ordinateur. Utilisez « Ajuster ma position ».',
+                'Précision faible (±' + fmtDistance(acc) + '), fréquent sur ordinateur. Utilisez « Ajuster ».',
                 'fa-solid fa-triangle-exclamation',
                 false
             );
@@ -258,6 +278,13 @@
             AIZA.toast(r.data.message || 'Impossible de modifier le partage.', 'error');
         }
     });
+
+    /* ---------------- Messages (bientôt) ---------------- */
+    if (messagesBtn) {
+        messagesBtn.addEventListener('click', function () {
+            AIZA.toast('La messagerie arrive bientôt.');
+        });
+    }
 
     /* ---------------- Mon repère ---------------- */
     function ensureMarker(lat, lng, acc) {
@@ -390,12 +417,16 @@
         return pinIcon({ avatar: f.avatar, initial: f.initial }, { me: false, name: f.pseudo });
     }
 
+    function clearDistance(e) {
+        if (e.line) { map.removeLayer(e.line); e.line = null; }
+        if (e.label) { map.removeLayer(e.label); e.label = null; e.labelEl = null; }
+    }
+
     function removeFriend(id) {
         var e = friends[id];
         if (!e) return;
         map.removeLayer(e.marker);
-        if (e.line) map.removeLayer(e.line);
-        if (e.label) map.removeLayer(e.label);
+        clearDistance(e);
         delete friends[id];
     }
 
@@ -420,8 +451,8 @@
         btn.className = 'fpop__btn';
 
         function paint() {
-            btn.textContent = distanceOn[id] ? 'Masquer la distance' : 'Voir la distance';
-            dist.textContent = distanceOn[id] && lastTexts[id] ? 'Distance : ' + lastTexts[id] : '';
+            btn.textContent = distanceOn[id] ? 'Masquer l\'itinéraire' : 'Voir la distance par route';
+            dist.textContent = distanceOn[id] && lastTexts[id] ? 'Route : ' + lastTexts[id] : '';
         }
 
         btn.addEventListener('click', function () {
@@ -452,7 +483,11 @@
                     .addTo(map)
                     .bindPopup(function () { return buildPopup(f.id); }, { closeButton: false });
 
-                friends[f.id] = { data: f, marker: m, line: null, label: null, labelEl: null };
+                friends[f.id] = {
+                    data: f, marker: m,
+                    line: null, label: null, labelEl: null,
+                    route: null, loading: false, fit: false
+                };
             } else {
                 var iconChanged = entry.data.avatar !== f.avatar || entry.data.pseudo !== f.pseudo;
                 entry.data = f;
@@ -468,10 +503,79 @@
         refreshDistances();
     }
 
+    /* ---------------- Itinéraire routier ---------------- */
+    function movedMeters(p, q) {
+        return L.latLng(p.lat, p.lng).distanceTo(L.latLng(q.lat, q.lng));
+    }
+
+    function needRoute(e, a, b, now) {
+        if (e.loading) return false;
+        if (!e.route) return true;
+
+        var age = now - e.route.at;
+
+        if (e.route.status === 'fail') {
+            return age > ROUTE_RETRY_MS || movedMeters(e.route.a, a) > 500 || movedMeters(e.route.b, b) > 500;
+        }
+
+        if (age < ROUTE_MIN_GAP_MS) return false;
+
+        return movedMeters(e.route.a, a) > ROUTE_MOVE_M || movedMeters(e.route.b, b) > ROUTE_MOVE_M;
+    }
+
+    function fetchRoute(id, a, b) {
+        var e = friends[id];
+        if (!e || e.loading) return;
+        e.loading = true;
+
+        var ctrl = ('AbortController' in window) ? new AbortController() : null;
+        var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, ROUTE_TIMEOUT_MS);
+
+        var url = OSRM_URL + a.lng + ',' + a.lat + ';' + b.lng + ',' + b.lat +
+            '?overview=full&geometries=geojson';
+
+        fetch(url, ctrl ? { signal: ctrl.signal } : {})
+            .then(function (res) { return res.json(); })
+            .then(function (json) {
+                if (!json || json.code !== 'Ok' || !json.routes || !json.routes[0]) {
+                    throw new Error('Aucun itinéraire');
+                }
+
+                var r = json.routes[0];
+
+                return {
+                    status: 'ok',
+                    a: a,
+                    b: b,
+                    meters: r.distance,
+                    seconds: r.duration,
+                    coords: r.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }),
+                    at: Date.now()
+                };
+            })
+            .catch(function () {
+                return { status: 'fail', a: a, b: b, at: Date.now() };
+            })
+            .then(function (route) {
+                clearTimeout(timer);
+
+                var cur = friends[id];
+                if (!cur) return;
+
+                cur.loading = false;
+                cur.route = route;
+                refreshDistances();
+            });
+    }
+
     /* ---------------- Distances ---------------- */
     function toggleDistance(id) {
-        if (distanceOn[id]) delete distanceOn[id];
-        else distanceOn[id] = true;
+        if (distanceOn[id]) {
+            delete distanceOn[id];
+        } else {
+            distanceOn[id] = true;
+            if (friends[id]) friends[id].fit = true;
+        }
 
         store(distKey, Object.keys(distanceOn));
         refreshDistances();
@@ -480,39 +584,57 @@
 
     function refreshDistances() {
         var texts = {};
+        var now = Date.now();
 
         Object.keys(friends).forEach(function (id) {
             var e = friends[id];
             var show = distanceOn[id] && last;
 
             if (!show) {
-                if (e.line) { map.removeLayer(e.line); e.line = null; }
-                if (e.label) { map.removeLayer(e.label); e.label = null; e.labelEl = null; }
+                clearDistance(e);
                 return;
             }
 
-            var a = L.latLng(last.lat, last.lng);
-            var b = e.marker.getLatLng();
-            var text = fmtDistance(a.distanceTo(b));
-            var mid = L.latLng((a.lat + b.lat) / 2, (a.lng + b.lng) / 2);
+            var bl = e.marker.getLatLng();
+            var a = { lat: last.lat, lng: last.lng };
+            var b = { lat: bl.lat, lng: bl.lng };
+
+            if (needRoute(e, a, b, now)) fetchRoute(id, a, b);
+
+            var r = e.route;
+            var isRoad = !!(r && r.status === 'ok');
+            var pts, mid, text;
+
+            if (isRoad) {
+                pts = r.coords;
+                mid = pts[Math.floor(pts.length / 2)];
+                text = fmtDistance(r.meters) + ' · ' + fmtDuration(r.seconds);
+            } else {
+                pts = [[a.lat, a.lng], [b.lat, b.lng]];
+                mid = [(a.lat + b.lat) / 2, (a.lng + b.lng) / 2];
+
+                if (e.loading || !r) {
+                    text = 'Calcul de la route…';
+                } else {
+                    text = '≈ ' + fmtDistance(L.latLng(a.lat, a.lng).distanceTo(bl)) + ' (vol d\'oiseau)';
+                }
+            }
 
             texts[id] = text;
 
+            var style = isRoad
+                ? { color: '#38bdf8', weight: 5, opacity: 0.92, dashArray: null, lineJoin: 'round', lineCap: 'round' }
+                : { color: '#fbbf24', weight: 3, opacity: 0.9, dashArray: '8 10' };
+
             if (!e.line) {
-                e.line = L.polyline([a, b], {
-                    color: '#38bdf8',
-                    weight: 3,
-                    opacity: 0.9,
-                    dashArray: '8 10',
-                    interactive: false
-                }).addTo(map);
+                e.line = L.polyline(pts, Object.assign({ interactive: false }, style)).addTo(map);
             } else {
-                e.line.setLatLngs([a, b]);
+                e.line.setLatLngs(pts);
+                e.line.setStyle(style);
             }
 
             if (!e.label) {
                 e.labelEl = document.createElement('span');
-                e.labelEl.className = 'dist-label';
                 e.label = L.marker(mid, {
                     icon: L.divIcon({ className: 'dist-wrap', html: e.labelEl, iconSize: [0, 0] }),
                     interactive: false,
@@ -522,7 +644,18 @@
                 e.label.setLatLng(mid);
             }
 
+            e.labelEl.className = 'dist-label' + (isRoad ? '' : ' is-direct');
             e.labelEl.textContent = text;
+
+            // Cadre l'itinéraire dès qu'il est connu (une seule fois par activation)
+            if (isRoad && e.fit) {
+                e.fit = false;
+                map.fitBounds(e.line.getBounds(), {
+                    paddingTopLeft: [60, 120],
+                    paddingBottomRight: [90, 210],
+                    maxZoom: 17
+                });
+            }
         });
 
         lastTexts = texts;

@@ -268,24 +268,102 @@
     50%      { translate: 0 -18px; }
 }
 
-/* ---------- Mobile ---------- */
+/* ---------- Mobile : version compacte ---------- */
 
 @media (max-width: 640px) {
-    .hero__content::before {
-        inset: -6% -8%;
+    .hero {
+        padding: 1.2rem 1rem 3.2rem;
     }
 
+    .hero__overlay {
+        background: rgba(8, 14, 28, 0.12);
+    }
+
+    .hero__content::before {
+        inset: -4% -6%;
+        background: radial-gradient(
+            ellipse at center,
+            rgba(8, 14, 28, 0.5) 0%,
+            rgba(8, 14, 28, 0.25) 50%,
+            rgba(8, 14, 28, 0) 75%
+        );
+    }
+
+    .hero__pin {
+        font-size: 2rem;
+        margin-bottom: 0.3rem;
+    }
+
+    .hero__title {
+        font-size: clamp(3rem, 17vw, 4.6rem);
+    }
+
+    /* Phrase d'accroche : texte simple, sans gros bloc */
+    .hero__tagline {
+        max-width: 18rem;
+        margin-top: 0.7rem;
+        padding: 0.3rem 0.8rem;
+        font-size: 0.88rem;
+        font-weight: 500;
+        line-height: 1.35;
+        background: rgba(8, 14, 28, 0.38);
+        border-color: rgba(255, 255, 255, 0.12);
+        border-radius: 14px;
+    }
+
+    /* Cartes : 3 pastilles compactes, sans description */
     .hero__features {
-        grid-template-columns: 1fr;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+        margin-top: 1.1rem;
+    }
+
+    .hero__features li {
+        padding: 0.55rem 0.3rem;
+        border-radius: 14px;
+        background: rgba(8, 14, 28, 0.42);
+    }
+
+    .hero__features li:hover {
+        transform: none;
+    }
+
+    .hero__features i {
+        margin-bottom: 0.2rem;
+        font-size: 1.05rem;
+    }
+
+    .hero__features strong {
+        margin: 0;
+        font-size: 0.74rem;
+        font-weight: 600;
+    }
+
+    .hero__features span {
+        display: none;
+    }
+
+    .hero__actions {
+        margin-top: 1.3rem;
+        gap: 0.6rem;
+        flex-direction: column;
+        align-items: center;
+    }
+
+    .hero__actions .btn {
+        width: 100%;
+        max-width: 280px;
+        padding: 0.75rem 1.4rem;
+        font-size: 0.95rem;
     }
 
     .hero__float {
         display: none;
     }
 
-    .hero__actions .btn {
-        width: 100%;
-        max-width: 320px;
+    .hero__footer {
+        bottom: 0.6rem;
+        font-size: 0.7rem;
     }
 }
 

@@ -5,7 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Support\Facades\Storage;
 
 class User extends Authenticatable
 {
@@ -112,9 +111,13 @@ class User extends Authenticatable
             ->count();
     }
 
+    /**
+     * URL relative : fonctionne quel que soit APP_URL (domaine, http/https, port).
+     * Nécessite `php artisan storage:link`.
+     */
     public function getAvatarUrlAttribute(): ?string
     {
-        return $this->avatar ? Storage::disk('public')->url($this->avatar) : null;
+        return $this->avatar ? '/storage/' . ltrim($this->avatar, '/') : null;
     }
 
     public function getInitialAttribute(): string

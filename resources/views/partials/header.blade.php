@@ -1,7 +1,19 @@
+@php($me = auth()->user())
+
 <header class="topbar">
 
     <div class="topbar__left">
-        @include('partials.user-menu')
+        <button type="button" class="topbar__profile" data-open="modal-profile"
+                aria-label="Mon profil" title="Mon profil">
+            <span class="tb-avatar" data-user-avatar>
+                @if($me->avatar_url)
+                    <img src="{{ $me->avatar_url }}" alt="">
+                @else
+                    <b>{{ $me->initial }}</b>
+                @endif
+            </span>
+            <span class="topbar__pseudo" data-user-pseudo>{{ $me->pseudo }}</span>
+        </button>
     </div>
 
     <a href="{{ route('home') }}" class="topbar__logo" aria-label="AIZA ?">

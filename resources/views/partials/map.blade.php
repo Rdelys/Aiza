@@ -1,3 +1,9 @@
+@php
+    $pendingCount = \App\Models\Friendship::where('addressee_id', auth()->id())
+        ->where('status', \App\Models\Friendship::PENDING)
+        ->count();
+@endphp
+
 <main class="map-screen">
 
     <div id="map" class="map" aria-label="Carte avec votre position et celle de vos amis"></div>
@@ -14,15 +20,44 @@
         <button type="button" id="manual-auto">Reprendre le GPS</button>
     </div>
 
-    <button type="button" class="map__tool map__adjust" id="btn-adjust"
-            aria-label="Ajuster ma position" title="Ajuster ma position">
-        <i class="fa-solid fa-hand-pointer"></i>
-    </button>
+    {{-- Colonne d'actions (bas droite, façon TikTok) --}}
+    <nav class="rail" aria-label="Actions">
 
-    <button type="button" class="map__tool map__locate" id="btn-locate"
-            aria-label="Recentrer sur ma position" title="Recentrer sur ma position">
-        <i class="fa-solid fa-location-crosshairs"></i>
-    </button>
+        <button type="button" class="rail__btn" id="btn-messages" aria-label="Messages">
+            <span class="rail__ico">
+                <i class="fa-solid fa-comments"></i>
+                <em class="rail__soon">Bientôt</em>
+            </span>
+            <span class="rail__label">Messages</span>
+        </button>
+
+        <button type="button" class="rail__btn" data-open="modal-friends" data-tab-target="friends"
+                aria-label="Mes amis">
+            <span class="rail__ico">
+                <i class="fa-solid fa-user-group"></i>
+                <em class="rail__badge" id="friends-count" @if(! $pendingCount) hidden @endif>{{ $pendingCount }}</em>
+            </span>
+            <span class="rail__label">Amis</span>
+        </button>
+
+        <button type="button" class="rail__btn rail__btn--accent" data-open="modal-friends"
+                data-tab-target="add" aria-label="Ajouter un ami">
+            <span class="rail__ico"><i class="fa-solid fa-user-plus"></i></span>
+            <span class="rail__label">Ajouter</span>
+        </button>
+
+        <span class="rail__sep" aria-hidden="true"></span>
+
+        <button type="button" class="rail__btn" id="btn-adjust" aria-label="Ajuster ma position">
+            <span class="rail__ico"><i class="fa-solid fa-hand-pointer"></i></span>
+            <span class="rail__label">Ajuster</span>
+        </button>
+
+        <button type="button" class="rail__btn" id="btn-locate" aria-label="Recentrer sur ma position">
+            <span class="rail__ico"><i class="fa-solid fa-location-crosshairs"></i></span>
+            <span class="rail__label">Ma position</span>
+        </button>
+    </nav>
 
     <section class="share-card" id="share-card">
         <div class="share-card__info">

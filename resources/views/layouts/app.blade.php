@@ -26,9 +26,9 @@
 
     @auth
         <link rel="stylesheet" href="{{ asset('css/header.css') }}">
-        <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
         <link rel="stylesheet" href="{{ asset('css/map.css') }}">
         <link rel="stylesheet" href="{{ asset('css/friends.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/rail.css') }}">
     @endauth
 </head>
 <body class="{{ auth()->check() ? 'is-auth' : 'is-guest' }}">
