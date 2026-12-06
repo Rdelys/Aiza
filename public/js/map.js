@@ -105,28 +105,36 @@
     }).addTo(map);
 
     /* ---------------- Épingles avec photo ---------------- */
+    /**
+     * La photo est posée en image de fond (pas de balise <img>), uniquement
+     * quand elle est réellement chargée. Sinon : l'initiale reste affichée.
+     */
     function photoEl(url, initial) {
         var box = document.createElement('span');
         box.className = 'pin__photo';
 
-        function letter() {
-            box.innerHTML = '';
-            var b = document.createElement('b');
-            b.textContent = initial || '?';
-            box.appendChild(b);
-        }
+        var letter = document.createElement('b');
+        letter.textContent = initial || '?';
+        box.appendChild(letter);
 
         if (url) {
-            var img = new Image();
-            img.alt = '';
-            img.decoding = 'async';
-            img.draggable = false;
-            img.style.maxWidth = 'none';
-            img.onerror = letter;
-            img.src = url;
-            box.appendChild(img);
-        } else {
-            letter();
+            var probe = new Image();
+
+            probe.onload = function () {
+                box.textContent = '';
+                box.style.backgroundImage = 'url("' + String(url).replace(/"/g, '%22') + '")';
+                box.style.backgroundSize = 'cover';
+                box.style.backgroundPosition = 'center';
+                box.style.backgroundRepeat = 'no-repeat';
+                box.style.opacity = '1';
+                box.style.filter = 'none';
+            };
+
+            probe.onerror = function () {
+                if (window.console) console.warn('AIZA : photo introuvable →', url);
+            };
+
+            probe.src = url;
         }
 
         return box;
