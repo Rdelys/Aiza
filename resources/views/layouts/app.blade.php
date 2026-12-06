@@ -30,6 +30,8 @@
         <link rel="stylesheet" href="{{ asset('css/friends.css') }}">
         <link rel="stylesheet" href="{{ asset('css/rail.css') }}">
     @endauth
+
+    @stack('styles')
 </head>
 <body class="{{ auth()->check() ? 'is-auth' : 'is-guest' }}">
 
@@ -73,5 +75,7 @@
         <script src="{{ asset('js/map.js') }}"></script>
         <script src="{{ asset('js/friends.js') }}"></script>
     @endauth
+
+    @stack('scripts')
 </body>
 </html>

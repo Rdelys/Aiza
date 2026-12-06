@@ -3,6 +3,8 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FriendController;
 use App\Http\Controllers\LocationController;
+use App\Http\Controllers\MessageController;
+use App\Http\Controllers\PlaceController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
@@ -44,4 +46,20 @@ Route::middleware('auth')->group(function () {
 
     Route::post('/amis/{friendship}/accepter', [FriendController::class, 'accept'])->name('amis.accepter');
     Route::post('/amis/{friendship}/supprimer', [FriendController::class, 'remove'])->name('amis.supprimer');
+
+    // Messages
+    Route::get('/messages', [MessageController::class, 'page'])->name('messages');
+    Route::get('/messages/conversations', [MessageController::class, 'conversations'])
+        ->name('messages.conversations');
+    Route::get('/messages/non-lus', [MessageController::class, 'unread'])->name('messages.unread');
+    Route::get('/messages/{friend}', [MessageController::class, 'thread'])
+        ->whereNumber('friend')->name('messages.thread');
+    Route::post('/messages/{friend}', [MessageController::class, 'send'])
+        ->whereNumber('friend')->middleware('throttle:60,1')->name('messages.send');
+
+    // Lieux (recherche via OpenStreetMap)
+    Route::get('/lieux/recherche', [PlaceController::class, 'search'])
+        ->middleware('throttle:30,1')->name('lieux.recherche');
+    Route::get('/lieux/inverse', [PlaceController::class, 'reverse'])
+        ->middleware('throttle:30,1')->name('lieux.inverse');
 });

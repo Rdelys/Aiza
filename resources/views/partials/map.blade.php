@@ -2,6 +2,10 @@
     $pendingCount = \App\Models\Friendship::where('addressee_id', auth()->id())
         ->where('status', \App\Models\Friendship::PENDING)
         ->count();
+
+    $unreadMessages = \App\Models\Message::where('recipient_id', auth()->id())
+        ->whereNull('read_at')
+        ->count();
 @endphp
 
 <main class="map-screen">
@@ -23,13 +27,15 @@
     {{-- Colonne d'actions (bas droite, façon TikTok) --}}
     <nav class="rail" aria-label="Actions">
 
-        <button type="button" class="rail__btn" id="btn-messages" aria-label="Messages">
+        <a href="{{ route('messages') }}" class="rail__btn" id="rail-messages" aria-label="Messages">
             <span class="rail__ico">
                 <i class="fa-solid fa-comments"></i>
-                <em class="rail__soon">Bientôt</em>
+                <em class="rail__badge" id="messages-count"
+                    data-url="{{ route('messages.unread') }}"
+                    @if(! $unreadMessages) hidden @endif>{{ $unreadMessages }}</em>
             </span>
             <span class="rail__label">Messages</span>
-        </button>
+        </a>
 
         <button type="button" class="rail__btn" data-open="modal-friends" data-tab-target="friends"
                 aria-label="Mes amis">
@@ -44,6 +50,11 @@
                 data-tab-target="add" aria-label="Ajouter un ami">
             <span class="rail__ico"><i class="fa-solid fa-user-plus"></i></span>
             <span class="rail__label">Ajouter</span>
+        </button>
+
+        <button type="button" class="rail__btn" data-places-open aria-label="Chercher un lieu">
+            <span class="rail__ico"><i class="fa-solid fa-map-location-dot"></i></span>
+            <span class="rail__label">Lieux</span>
         </button>
 
         <span class="rail__sep" aria-hidden="true"></span>
@@ -80,3 +91,7 @@
         </label>
     </section>
 </main>
+
+@push('scripts')
+    <script src="{{ asset('js/unread.js') }}"></script>
+@endpush
