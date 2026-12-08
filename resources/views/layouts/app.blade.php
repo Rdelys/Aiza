@@ -8,6 +8,8 @@
     <title>@yield('title', 'AIZA ? — Retrouvez vos proches')</title>
     <meta name="description" content="AIZA ? : partagez votre position avec vos amis et votre famille, simplement et en toute sécurité.">
 
+    @include('partials.pwa-head')
+
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;800&display=swap" rel="stylesheet">
@@ -19,6 +21,7 @@
 
     <link rel="stylesheet" href="{{ asset('css/base.css') }}">
     <link rel="stylesheet" href="{{ asset('css/modal.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/pwa.css') }}">
 
     @guest
         <link rel="stylesheet" href="{{ asset('css/hero.css') }}">
@@ -26,16 +29,16 @@
 
     @auth
         <link rel="stylesheet" href="{{ asset('css/header.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
         <link rel="stylesheet" href="{{ asset('css/map.css') }}">
         <link rel="stylesheet" href="{{ asset('css/friends.css') }}">
-        <link rel="stylesheet" href="{{ asset('css/rail.css') }}">
     @endauth
-
-    @stack('styles')
 </head>
 <body class="{{ auth()->check() ? 'is-auth' : 'is-guest' }}">
 
     @yield('content')
+
+    @include('partials.pwa-install')
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -76,6 +79,6 @@
         <script src="{{ asset('js/friends.js') }}"></script>
     @endauth
 
-    @stack('scripts')
+    <script src="{{ asset('js/pwa.js') }}"></script>
 </body>
 </html>
