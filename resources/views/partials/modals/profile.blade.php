@@ -63,6 +63,9 @@
             </button>
         </form>
 
+        {{-- Installer l'application (visible seulement si possible, géré par pwa.js) --}}
+        @include('partials.install-card')
+
         <form action="{{ route('deconnexion') }}" method="POST" class="profile-logout">
             @csrf
             <button type="submit" class="btn btn--ghost btn--danger-soft btn--block">
