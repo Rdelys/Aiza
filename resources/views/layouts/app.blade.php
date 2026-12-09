@@ -21,7 +21,6 @@
 
     <link rel="stylesheet" href="{{ asset('css/base.css') }}">
     <link rel="stylesheet" href="{{ asset('css/modal.css') }}">
-    <link rel="stylesheet" href="{{ asset('css/pwa.css') }}">
 
     @guest
         <link rel="stylesheet" href="{{ asset('css/hero.css') }}">
@@ -29,10 +28,14 @@
 
     @auth
         <link rel="stylesheet" href="{{ asset('css/header.css') }}">
-        <link rel="stylesheet" href="{{ asset('css/menu.css') }}">
         <link rel="stylesheet" href="{{ asset('css/map.css') }}">
         <link rel="stylesheet" href="{{ asset('css/friends.css') }}">
+        <link rel="stylesheet" href="{{ asset('css/rail.css') }}">
     @endauth
+
+    <link rel="stylesheet" href="{{ asset('css/pwa.css') }}">
+
+    @stack('styles')
 </head>
 <body class="{{ auth()->check() ? 'is-auth' : 'is-guest' }}">
 
@@ -78,6 +81,8 @@
         <script src="{{ asset('js/map.js') }}"></script>
         <script src="{{ asset('js/friends.js') }}"></script>
     @endauth
+
+    @stack('scripts')
 
     <script src="{{ asset('js/pwa.js') }}"></script>
 </body>
